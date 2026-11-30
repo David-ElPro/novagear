@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOVA Gear | E-commerce con Data Layer GA4</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    window.dataLayer = window.dataLayer || [];
+  </script>
+
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+            new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+          j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+          'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-XXXXXXX');</script>
+  <!-- End Google Tag Manager -->
+
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: rgba(30, 41, 59, 0.65);
+      --border: rgba(148, 163, 184, 0.15);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --neon: #10b981;
+      --purple: #8b5cf6;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+    body { background: radial-gradient(circle at top right, #1e1b4b, var(--bg) 55%); color: var(--text); min-height: 100vh; }
+
+    header {
+      padding: 16px 4%; border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(14px); position: sticky; top: 0; z-index: 30;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .logo { font-weight: 700; font-size: 1.25rem; display: flex; align-items: center; gap: 10px; }
+    .badge-dl { background: rgba(16, 185, 129, 0.15); color: var(--neon); border: 1px solid rgba(16, 185, 129, 0.4); padding: 3px 10px; border-radius: 99px; font-size: 0.72rem; }
+
+    .layout {
+      display: grid; grid-template-columns: 1fr 420px; gap: 24px;
+      max-width: 1380px; margin: 28px auto; padding: 0 24px 60px;
+    }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+
+    .glass-card {
+      background: var(--surface); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: 20px; padding: 22px;
+    }
+
+    /* Catalog */
+    .grid-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; margin-top: 16px; }
+    .item-card {
+      background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .item-icon { font-size: 2.6rem; margin-bottom: 10px; }
+    .item-title { font-weight: 600; font-size: 1rem; margin-bottom: 4px; }
+    .item-meta { font-size: 0.78rem; color: var(--muted); margin-bottom: 12px; }
+    .item-price { font-size: 1.25rem; font-weight: 700; color: var(--neon); margin-bottom: 14px; }
+
+    .btn-row { display: flex; gap: 8px; }
+    .btn {
+      flex: 1; padding: 9px 12px; border-radius: 10px; border: none; font-size: 0.8rem;
+      font-weight: 600; cursor: pointer; transition: 0.2s;
+    }
+    .btn-ghost { background: rgba(255,255,255,0.08); color: white; }
+    .btn-ghost:hover { background: rgba(255,255,255,0.15); }
+    .btn-neon { background: var(--neon); color: #052e16; }
+    .btn-neon:hover { filter: brightness(1.1); }
+    .btn-purple { background: var(--purple); color: white; }
+    .btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+
+    /* Cart & Checkout */
+    .checkout-panel { margin-top: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 680px) { .checkout-panel { grid-template-columns: 1fr; } }
+
+    .cart-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+    .qa-box { background: rgba(139, 92, 246, 0.08); border: 1px dashed rgba(139, 92, 246, 0.4); border-radius: 14px; padding: 14px; margin-top: 16px; }
+    .qa-box label { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #ddd6fe; margin-top: 8px; cursor: pointer; }
+
+    /* Debugger Sidebar */
+    .debugger { position: sticky; top: 84px; max-height: calc(100vh - 110px); display: flex; flex-direction: column; }
+    .log-stream {
+      background: #020617; border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; overflow-y: auto; flex: 1; font-family: monospace; font-size: 0.76rem;
+      color: #34d399; margin-top: 12px; min-height: 360px;
+    }
+    .log-entry { border-bottom: 1px solid #1e293b; padding-bottom: 10px; margin-bottom: 10px; }
+    .log-header { color: #a78bfa; font-weight: bold; margin-bottom: 4px; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-XXXXXXX" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+<header>
+  <div class="logo">NOVA Gear <span class="badge-dl">GA4 DATA LAYER v2.0</span></div>
+  <div style="font-size:0.82rem; color:var(--muted);">
+    Estado Consentimiento: <strong id="consent-status" style="color:var(--neon);">GRANTED</strong>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- Columna Izquierda: Tienda -->
+  <div>
+    <div class="glass-card">
+      <h2 style="font-size:1.2rem;">Hardware & Setup</h2>
+      <p style="font-size:0.85rem; color:var(--muted);">Cada acción ejecuta un <code>window.dataLayer.push()</code> siguiendo el esquema oficial de GA4 Ecommerce.</p>
+
+      <div class="grid-products" id="catalog-container"></div>
+    </div>
+
+    <div class="checkout-panel">
+      <!-- Carrito activo -->
+      <div class="glass-card">
+        <h3 style="font-size:1.05rem; margin-bottom:12px;">🛒 Carrito Actual</h3>
+        <div id="dl-cart-items"><p style="color:var(--muted); font-size:0.85rem;">Sin productos aún.</p></div>
+        <div style="margin-top:14px; padding-top:10px; border-top:1px solid var(--border); display:flex; justify-content:space-between; font-weight:700;">
+          <span>Total (MXN):</span>
+          <span id="dl-cart-total">$0.00</span>
+        </div>
+        <div class="btn-row" style="margin-top:16px;">
+          <button id="btn-clear-cart" class="btn btn-ghost">Vaciar</button>
+          <button id="btn-purchase" class="btn btn-purple" disabled>Completar Purchase</button>
+        </div>
+      </div>
+
+      <!-- Laboratorio de Discrepancias (QA) -->
+      <div class="glass-card">
+        <h3 style="font-size:1.05rem;">🧪 Simulador de Discrepancias</h3>
+        <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">Activa fallos reales para diagnosticarlos en Tag Assistant y DebugView:</p>
+
+        <div class="qa-box">
+          <label>
+            <input type="checkbox" id="bug-duplicate">
+            Simular doble disparo en <code>purchase</code> (Bug de botón)
+          </label>
+          <label>
+            <input type="checkbox" id="bug-same-tx">
+            Reutilizar el mismo <code>transaction_id</code> (Prueba deduplicación GA4)
+          </label>
+          <label>
+            <input type="checkbox" id="bug-no-clear">
+            Omitir <code>ecommerce: null</code> (Contaminación de objetos)
+          </label>
+        </div>
+
+        <div class="btn-row" style="margin-top:14px;">
+          <button id="toggle-consent" class="btn btn-danger">Simular Rechazo Cookies</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Columna Derecha: Inspector Data Layer -->
+  <aside class="glass-card debugger">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="font-size:1rem;">📡 Data Layer Live Inspector</h3>
+      <button id="clear-console" class="btn btn-ghost" style="flex:0; padding:4px 10px; font-size:0.75rem;">Limpiar</button>
+    </div>
+    <div id="dl-console" class="log-stream">
+      <div style="color:#64748b;">// Listo. Interactúa con la tienda para ver los objetos push...</div>
+    </div>
+  </aside>
+</div>
+
+<script>
+  const catalog = [
+    { item_id: "NV-KEY-75", item_name: "Teclado Mecánico 75% Aluminum", item_brand: "NOVA", item_category: "Periféricos", price: 2390.00, icon: "⌨️" },
+    { item_id: "NV-MOU-PRO", item_name: "Mouse Ultraligero Wireless 49g", item_brand: "NOVA", item_category: "Periféricos", price: 1450.00, icon: "🖱️" },
+    { item_id: "NV-ARM-PRO", item_name: "Brazo Articulado Studio", item_brand: "NOVA", item_category: "Accesorios", price: 1120.00, icon: "🦾" }
+  ];
+
+  let cart = [];
+  let consentGranted = true;
+  let lastTxId = "NV-TX-998877";
+
+  // Renderizar catálogo
+  const container = document.getElementById('catalog-container');
+  container.innerHTML = catalog.map((p, idx) => `
+      <div class="item-card">
+        <div>
+          <div class="item-icon">${p.icon}</div>
+          <div class="item-title">${p.item_name}</div>
+          <div class="item-meta">SKU: ${p.item_id} • ${p.item_category}</div>
+        </div>
+        <div>
+          <div class="item-price">$${p.price.toFixed(2)} <small style="font-size:0.7rem;color:var(--muted)">MXN</small></div>
+          <div class="btn-row">
+            <button class="btn btn-ghost" onclick="triggerViewItem(${idx})">view_item</button>
+            <button class="btn btn-neon" onclick="triggerAddToCart(${idx})">+ add_to_cart</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+  function pushToDataLayer(payload) {
+    if (!consentGranted) {
+      appendConsole("⚠️ BLOQUEADO POR CONSENTIMIENTO", { info: "El usuario rechazó cookies analíticas. Venta registrada en Backend pero perdida en GA4." });
+      return;
+    }
+
+    const skipClear = document.getElementById('bug-no-clear').checked;
+    if (!skipClear) {
+      window.dataLayer.push({ ecommerce: null });
+    }
+    window.dataLayer.push(payload);
+    appendConsole(`Event: ${payload.event}`, payload);
+  }
+
+  function appendConsole(title, obj) {
+    const consoleEl = document.getElementById('dl-console');
+    const time = new Date().toLocaleTimeString();
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.innerHTML = `
+        <div class="log-header"><span>${title}</span><span>${time}</span></div>
+        <pre>${JSON.stringify(obj, null, 2)}</pre>
+      `;
+    consoleEl.prepend(entry);
+  }
+
+  // 1. view_item
+  window.triggerViewItem = (idx) => {
+    const item = { ...catalog[idx], quantity: 1 };
+    delete item.icon;
+    pushToDataLayer({
+      event: "view_item",
+      ecommerce: {
+        currency: "MXN",
+        value: item.price,
+        items: [item]
+      }
+    });
+  };
+
+  // 2. add_to_cart
+  window.triggerAddToCart = (idx) => {
+    const prod = catalog[idx];
+    const existing = cart.find(i => i.item_id === prod.item_id);
+    if (existing) {
+      existing.quantity += 1;
+    } else {
+      const cleanItem = { ...prod, quantity: 1 };
+      delete cleanItem.icon;
+      cart.push(cleanItem);
+    }
+
+    const singleItem = { ...prod, quantity: 1 };
+    delete singleItem.icon;
+
+    pushToDataLayer({
+      event: "add_to_cart",
+      ecommerce: {
+        currency: "MXN",
+        value: prod.price,
+        items: [singleItem]
+      }
+    });
+    renderCart();
+  };
+
+  function renderCart() {
+    const list = document.getElementById('dl-cart-items');
+    const totalEl = document.getElementById('dl-cart-total');
+    const buyBtn = document.getElementById('btn-purchase');
+
+    if (cart.length === 0) {
+      list.innerHTML = '<p style="color:var(--muted); font-size:0.85rem;">Sin productos aún.</p>';
+      totalEl.textContent = '$0.00';
+      buyBtn.disabled = true;
+      return;
+    }
+
+    list.innerHTML = cart.map(i => `
+        <div class="cart-row">
+          <span>${i.quantity}× ${i.item_name}</span>
+          <strong>$${(i.price * i.quantity).toFixed(2)}</strong>
+        </div>
+      `).join('');
+
+    const total = cart.reduce((sum, i) => sum + (i.price * i.quantity), 0);
+    totalEl.textContent = `$${total.toFixed(2)}`;
+    buyBtn.disabled = false;
+  }
+
+  // 3. purchase
+  document.getElementById('btn-purchase').addEventListener('click', () => {
+    const total = cart.reduce((sum, i) => sum + (i.price * i.quantity), 0);
+    const reuseTx = document.getElementById('bug-same-tx').checked;
+    const txId = reuseTx ? lastTxId : 'NV-TX-' + Date.now();
+    lastTxId = txId;
+
+    const payload = {
+      event: "purchase",
+      ecommerce: {
+        transaction_id: txId,
+        value: total,
+        tax: Number((total * 0.16).toFixed(2)),
+        shipping: 0,
+        currency: "MXN",
+        items: JSON.parse(JSON.stringify(cart))
+      }
+    };
+
+    pushToDataLayer(payload);
+
+    // Simular bug de doble disparo
+    if (document.getElementById('bug-duplicate').checked) {
+      setTimeout(() => pushToDataLayer(payload), 350);
+    }
+
+    cart = [];
+    renderCart();
+  });
+
+  document.getElementById('btn-clear-cart').addEventListener('click', () => {
+    cart = [];
+    renderCart();
+  });
+
+  document.getElementById('clear-console').addEventListener('click', () => {
+    document.getElementById('dl-console').innerHTML = '';
+  });
+
+  document.getElementById('toggle-consent').addEventListener('click', (e) => {
+    consentGranted = !consentGranted;
+    const statusEl = document.getElementById('consent-status');
+    statusEl.textContent = consentGranted ? 'GRANTED' : 'DENIED';
+    statusEl.style.color = consentGranted ? 'var(--neon)' : 'var(--danger)';
+    e.target.textContent = consentGranted ? 'Simular Rechazo Cookies' : 'Restaurar Cookies';
+  });
+</script>
+</body>
+</html>
